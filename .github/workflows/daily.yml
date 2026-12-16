@@ -1,0 +1,68 @@
+name: Daily results video
+
+on:
+  schedule:
+    - cron: "0 7 * * *"   # 07:00 UTC every day (7am UK in winter, 8am in summer)
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Date to post (YYYY-MM-DD). Leave blank for yesterday."
+        required: false
+      upload:
+        description: "Upload to YouTube"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-video
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
+
+      - name: Fetch, render, upload
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          YT_PLAYLIST_ID: ${{ vars.YT_PLAYLIST_ID }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+          SCORES_PROVIDER: ${{ vars.SCORES_PROVIDER }}
+          LEAGUES: ${{ vars.LEAGUES }}
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.date }}" ]; then ARGS="$ARGS --date ${{ inputs.date }}"; fi
+          if [ "${{ inputs.upload }}" = "false" ]; then ARGS="$ARGS --no-upload"; fi
+          python -m scorechannel $ARGS
+
+      - name: Keep the video for 7 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: out/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Record what was uploaded
+        if: success()
+        run: |
+          git config user.name "scores-bot"
+          git config user.email "scores-bot@users.noreply.github.com"
+          git add state/uploaded.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Uploaded results video" && git push)
