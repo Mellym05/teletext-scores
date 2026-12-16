@@ -87,6 +87,10 @@ def main(argv=None):
         else:
             raise
     save_json(days, out / f"{day}.json")
+    for d in days:
+        print(f"{d.name.title()}: {len(d.matches)} matches, table {len(d.table)} rows")
+        for m in d.matches:
+            print(f"  {m.home} {m.home_score}-{m.away_score} {m.away} [{m.status}]")
     finished = [m for d in days for m in d.matches if m.status != "NS"]
     if not finished:
         print(f"No matches on {day}; nothing to post.")
