@@ -76,6 +76,38 @@ first if you want to check it on YouTube before going public).
 
 After that it runs itself every day.
 
+## Matchday live stream
+`.github/workflows/live.yml` streams a live teletext scores page to YouTube
+whenever English league games are on. Every 30 minutes (10:10 to 20:40 UTC) a
+quick check looks at today's fixtures; if a game is live or kicks off within
+35 minutes it goes on air. Scores refresh every 45 seconds. A new goal flashes
+up as a full-screen GOAL! page and the scorer blinks on the league page for
+three minutes. The broadcast ends five minutes after the last game finishes
+(or splits in two if there is more than an hour's gap before evening games),
+and YouTube keeps the recording on the channel.
+
+GitHub stops any job after 6 hours, so a run hands over after 5h40m and the
+next check carries on the same broadcast after a minute or so of buffering.
+This uses a lot of Actions minutes, which are only free and unlimited on a
+**public** repository.
+
+Setup: turn on live streaming for the channel at
+<https://www.youtube.com/features> (takes 24 hours). The existing YouTube
+secrets already cover live streaming.
+
+Test it: Actions > "Matchday live stream" > Run workflow, enter `10` in the
+minutes box. It streams a replay of the sample day to an unlisted broadcast
+for 10 minutes, then ends it. Find it in YouTube Studio > Content > Live.
+
+Variables (optional):
+| Name | Default | Meaning |
+|---|---|---|
+| `LIVE_STREAM` | on | set to `off` to pause live streams |
+| `LIVE_PRIVACY` | `YT_PRIVACY` | privacy of live broadcasts |
+| `LIVE_POLL_SECONDS` | `45` | how often scores are fetched |
+
+Locally: `python -m scorechannel.live --simulate samples/2026-12-12.json --output out/live.mp4 --minutes 3 --fast`
+
 ## Background music (optional)
 Drop royalty-free tracks you have the rights to (`.mp3`, `.m4a`, `.wav`) in
 `assets/music/`. One is picked at random each day and looped. With no

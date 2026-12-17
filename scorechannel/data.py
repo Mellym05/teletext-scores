@@ -37,6 +37,8 @@ class Match:
     home_score: int | None
     away_score: int | None
     status: str  # FT, AET, PEN, PP (postponed), AB (abandoned), LIVE, NS
+    kickoff: str | None = None  # ISO 8601 UTC, e.g. "2026-12-20T15:00Z"
+    clock: str | None = None  # match clock while live, e.g. "67'" or "HT"
 
 
 @dataclass
@@ -105,7 +107,12 @@ def _espn_matches(slug: str, day: dt.date) -> list[Match]:
         hs, as_ = _int(teams["home"].get("score")), _int(teams["away"].get("score"))
         if status in ("PP", "NS"):
             hs = as_ = None
-        out.append(Match(name(teams["home"]), name(teams["away"]), hs, as_, status))
+        clock = None
+        if status == "LIVE":
+            clock = "HT" if st.get("name") == "STATUS_HALFTIME" else (
+                st.get("shortDetail") or (comp.get("status") or {}).get("displayClock"))
+        out.append(Match(name(teams["home"]), name(teams["away"]), hs, as_, status,
+                         kickoff=ev.get("date"), clock=clock))
     return out
 
 
@@ -159,7 +166,12 @@ def _af_matches(league_id: int, day: dt.date) -> list[Match]:
         status = _AF_STATUS.get(short, "LIVE" if short in ("1H", "HT", "2H", "ET", "P", "BT") else "NS")
         g = f.get("goals", {})
         hs, as_ = (g.get("home"), g.get("away")) if status not in ("PP", "NS") else (None, None)
-        out.append(Match(f["teams"]["home"]["name"], f["teams"]["away"]["name"], hs, as_, status))
+        st = f["fixture"]["status"]
+        clock = None
+        if status == "LIVE":
+            clock = "HT" if short == "HT" else (f"{st['elapsed']}'" if st.get("elapsed") else short)
+        out.append(Match(f["teams"]["home"]["name"], f["teams"]["away"]["name"], hs, as_, status,
+                         kickoff=f["fixture"].get("date"), clock=clock))
     return out
 
 

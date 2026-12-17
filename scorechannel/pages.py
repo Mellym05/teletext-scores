@@ -31,7 +31,7 @@ SHORT_NAMES = {
     "Stockport County": "Stockport", "Blackburn Rovers": "Blackburn",
     "Middlesbrough": "Middlesbro", "Plymouth Argyle": "Plymouth",
     "Wolverhampton Wanderers FC": "Wolves", "Dagenham & Redbridge": "Dag & Red",
-    "Boreham Wood": "Boreham Wood", "Maidenhead United": "Maidenhead",
+    "Boreham Wood": "Boreham Wood", "Crewe Alexandra": "Crewe", "Maidenhead United": "Maidenhead",
 }
 _SUFFIXES = (" FC", " AFC", " Town", " City", " United", " Rovers", " Athletic", " County")
 
